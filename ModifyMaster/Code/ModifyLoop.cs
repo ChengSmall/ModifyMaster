@@ -244,7 +244,10 @@ namespace Cheng.ModifyMaster
         {
 
             var pro = p_mod.ProOperation;
-            if (pro is null) return;
+            if (pro is null)
+            {
+                return;
+            }
 
             StringBuilder sb;
 
@@ -262,6 +265,7 @@ namespace Cheng.ModifyMaster
                     p_loopPrint = true;
                     InitArgs.Args.DebugPrintLine($"{modifyItem.Text}:未找到地址ID");
                 }
+                modifyItem.ViewValue = null;
                 return;
             }
             //地址
@@ -288,10 +292,9 @@ namespace Cheng.ModifyMaster
                 if (InitArgs.Args.CanDebug)
                 {
                     p_loopPrint = true;
-                    //sb = new StringBuilder(64);
-                    //InitArgs.PrintException(ex, sb);
                     InitArgs.Args.DebugPrintLine("无法获取value");
                 }
+                modifyItem.ViewValue = null;
                 return;
             }
             modifyItem.ViewValue = setValue;
@@ -329,6 +332,8 @@ namespace Cheng.ModifyMaster
                     InitArgs.PrintException(ex, sb);
                     InitArgs.Args.DebugPrintLine(sb.ToString());
                 }
+                // 无法查找地址
+                modifyItem.ViewValue = null;
                 return;
             }
 
@@ -339,7 +344,7 @@ namespace Cheng.ModifyMaster
                 //    p_loopPrint = true;
                 //    InitArgs.Args.DebugPrintLine($"{modifyItem.Text}:无法读取\"{address.id}\"指向的地址");
                 //}
-
+                modifyItem.ViewValue = null;
                 return;
             }
 
@@ -352,10 +357,10 @@ namespace Cheng.ModifyMaster
                 {
                     //p_loopPrint = true;
                     //InitArgs.Args.DebugPrintLine("进程操作类是null");
+                    modifyItem.ViewValue = null;
                     return;
                 }
 
-                //if (modifyItem.Toggle)
                 {
                     switch (modifyType)
                     {
@@ -382,6 +387,10 @@ namespace Cheng.ModifyMaster
                     }
                 }
 
+            }
+            else
+            {
+                modifyItem.ViewValue = null;
             }
 
         }
@@ -564,6 +573,7 @@ namespace Cheng.ModifyMaster
 
         private void f_add(ModifyItem modifyItem, ProcessOperation pro, IntPtr ptr, DataType dataType, DNum value)
         {
+            var isOpen = modifyItem.Toggle;
             var lastV = modifyItem.ViewValue;
             modifyItem.Toggle = false;
             bool b;
@@ -573,7 +583,7 @@ namespace Cheng.ModifyMaster
             if (b)
             {
                 //写入
-                if (!modifyItem.Toggle)
+                if (!isOpen)
                 {
                     modifyItem.ViewValue = reValue;
                     return;
@@ -603,6 +613,7 @@ namespace Cheng.ModifyMaster
 
         private void f_sub(ModifyItem modifyItem, ProcessOperation pro, IntPtr ptr, DataType dataType, DNum value)
         {
+            var isOpen = modifyItem.Toggle;
             var lastV = modifyItem.ViewValue;
             modifyItem.Toggle = false;
             bool b;
@@ -611,7 +622,7 @@ namespace Cheng.ModifyMaster
             b = f_read(pro, ptr, dataType, out reValue);
             if (b)
             {
-                if (!modifyItem.Toggle)
+                if (!isOpen)
                 {
                     modifyItem.ViewValue = reValue;
                     return;
@@ -681,6 +692,7 @@ namespace Cheng.ModifyMaster
                     InitArgs.PrintException(ex, sb);
                     InitArgs.Args.DebugPrintLine(sb.ToString());
                 }
+                modifyItem.ViewValue = null;
                 return;
             }
 
@@ -691,6 +703,7 @@ namespace Cheng.ModifyMaster
                 //    p_loopPrint = true;
                 //    InitArgs.Args.DebugPrintLine($"{modifyItem.Text}:无法读取\"{address.id}\"指向的地址");
                 //}
+                modifyItem.ViewValue = null;
                 return;
             }
 
@@ -760,9 +773,12 @@ namespace Cheng.ModifyMaster
 
         private void f_modFixedSelfUpAndDown(ModifyItem modifyItem, IComparer<DNum> comparer)
         {
-            
+            modifyItem.ViewValue = null;
             var pro = p_mod.ProOperation;
-            if (pro is null) return;
+            if (pro is null)
+            {
+                return;
+            }
 
             StringBuilder sb;
 
@@ -899,7 +915,10 @@ namespace Cheng.ModifyMaster
                     //play = true;
                     //setValue = value.Generate();
 
-                    if(modifyItem.Toggle) f_write(pro, ptr, dataType, setValue);
+                    if(modifyItem.Toggle)
+                    {
+                        f_write(pro, ptr, dataType, setValue);
+                    }
                     modifyItem.ViewValue = setValue;
                 }
 
@@ -929,6 +948,7 @@ namespace Cheng.ModifyMaster
                     var modType = mod.ModifyType;
                     try
                     {
+                        mod.ViewValue = null;
                         if(modType == ModifyAddressType.FixedSelf)
                         {
                             f_modFixedSelf(mod);
