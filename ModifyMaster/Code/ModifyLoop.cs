@@ -105,7 +105,7 @@ namespace Cheng.ModifyMaster
 
         #region 按键监控
 
-        private void fe_keyHook(Hook hook, KeyHook.KeyHookArgs args)
+        private void fe_keyHook(Hook hook, KeyHookArgs args)
         {
             if (args.State)
             {

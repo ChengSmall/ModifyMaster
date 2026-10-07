@@ -416,7 +416,7 @@ namespace Cheng.ModifyMaster
         /// <summary>
         /// 全局键盘事件
         /// </summary>
-        public event HookAction<KeyHook.KeyHookArgs> KeyEvent
+        public event HookAction<KeyHookArgs> KeyEvent
         {
             add
             {
@@ -429,7 +429,7 @@ namespace Cheng.ModifyMaster
                 p_keyHook.KeyHookEvent -= value;
             }
         }
-        
+
         /// <summary>
         /// 按键消息处于按下的按键
         /// </summary>
@@ -458,7 +458,7 @@ namespace Cheng.ModifyMaster
 
         #region 事件注册
 
-        private void fe_keyHook(Hook hook, KeyHook.KeyHookArgs args)
+        private void fe_keyHook(Hook hook, KeyHookArgs args)
         {
             if (args.IsSystemKey) return;
 
@@ -466,11 +466,11 @@ namespace Cheng.ModifyMaster
             {
                 if (args.State)
                 {
-                    p_hotKeysDown.Add(args.Keys);
+                    p_hotKeysDown.Add((Keys)args.KeyCodeValue);
                 }
                 else
                 {
-                    p_hotKeysDown.Remove(args.Keys);
+                    p_hotKeysDown.Remove((Keys)args.KeyCodeValue);
                 }
             }
         }
