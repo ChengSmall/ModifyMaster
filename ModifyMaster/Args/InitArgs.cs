@@ -107,9 +107,9 @@ namespace Cheng.ModifyMaster
             try
             {
 #if DEBUG
-                if (Debugger.IsAttached)
+                //if (Debugger.IsAttached)
                 {
-                    //debugLogPrint = Console.Out;
+                    debugLogPrint = Console.Out;
                     return;
                 }
 #endif
@@ -354,8 +354,6 @@ namespace Cheng.ModifyMaster
         /// 修改循环
         /// </summary>
         private Thread p_modThread;
-
-        //private Thread p_keyMegThread;
 
         public ModifyLoop p_loopFunction;
 
@@ -826,7 +824,7 @@ namespace Cheng.ModifyMaster
         {
             DebugPrintLineF(DateTime.Now.ToString() + ": " + "初始化后台修改线程");
             p_loopFunction = new ModifyLoop();
-            p_loopFunction.FramesPerSecond = 25;
+            p_loopFunction.FramesPerSecond = 15;
             p_modThread = new Thread(p_loopFunction.LoopFunc);
             p_modThread.IsBackground = true;
             p_modThread.TrySetApartmentState(ApartmentState.MTA);
@@ -1075,15 +1073,28 @@ namespace Cheng.ModifyMaster
         /// <param name="toggle">true播放开启音效，false播放关闭音效</param>
         public void PlayAudioCheckToggle(bool toggle)
         {
-            //if (toggle)
-            //{
-            //    DebugPrintLineF("音效播放：开启");
-            //}
-            //else
-            //{
-            //    DebugPrintLineF("音效播放：关闭");
-            //}
-            p_audioEffects?.PlayOnToggle(toggle);
+            if (p_audioEffects.PlayOnToggle(toggle))
+            {
+                if (toggle)
+                {
+                    DebugPrintLineF("音效播放：开启");
+                }
+                else
+                {
+                    DebugPrintLineF("音效播放：关闭");
+                }
+            }
+            else
+            {
+                if (toggle)
+                {
+                    DebugPrintLineF("音效播放失败：开启");
+                }
+                else
+                {
+                    DebugPrintLineF("音效播放失败：关闭");
+                }
+            }
         }
 
         #endregion

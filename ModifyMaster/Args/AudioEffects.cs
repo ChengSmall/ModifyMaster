@@ -52,6 +52,12 @@ namespace Cheng.ModifyMaster
             var filePath = Path.Combine(args.rootDirectory, "audio");
             try
             {
+                if (!File.Exists(filePath))
+                {
+                    LoadAudio(null, null);
+                    args.DebugPrintLine("初始化音频时没有找到audio音效包");
+                    return;
+                }
                 using (FileStream file = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
                     if (!Cheng.IO.IOoperations.File.CheckZIP(file))
@@ -70,7 +76,7 @@ namespace Cheng.ModifyMaster
                     {
                         var openEnt = zip.GetEntry("open.wav");
                         var closeEnt = zip.GetEntry("close.wav");
-                       
+
                         long len;
 
                         if (openEnt != null)
@@ -78,7 +84,7 @@ namespace Cheng.ModifyMaster
                             using (var open = openEnt.Open())
                             {
                                 len = openEnt.Length;
-                                if (len < (1024 * 1024 * 32))
+                                if (len <= (1024 * 1024 * 32))
                                 {
                                     byte[] bus = new byte[len];
                                     open.ReadBlock(bus, 0, bus.Length);
@@ -100,7 +106,7 @@ namespace Cheng.ModifyMaster
                             using (var open = closeEnt.Open())
                             {
                                 len = closeEnt.Length;
-                                if (len < (1024 * 1024 * 32))
+                                if (len <= (1024 * 1024 * 32))
                                 {
                                     byte[] bus = new byte[len];
                                     open.ReadBlock(bus, 0, bus.Length);
@@ -145,16 +151,25 @@ namespace Cheng.ModifyMaster
             if(closeToggleAudio != null) p_closeToggle = new SoundPlayer(closeToggleAudio);
         }
 
-        public void PlayOnToggle(bool active)
+        public bool PlayOnToggle(bool active)
         {
             if (active)
             {
-                p_openToggle?.Play();
+                if (p_openToggle != null)
+                {
+                    p_openToggle.Play();
+                    return true;
+                }
             }
             else
             {
-                p_closeToggle?.Play();
+                if(p_closeToggle != null)
+                {
+                    p_closeToggle?.Play();
+                    return true;
+                }
             }
+            return false;
         }
 
         protected override bool Disposeing(bool disposeing)

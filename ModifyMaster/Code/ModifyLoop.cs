@@ -78,21 +78,11 @@ namespace Cheng.ModifyMaster
         /// 按键事件按下响应
         /// </summary>
         private bool p_keyEventDown;
-        
-        ///// <summary>
-        ///// 按下按键后此次轮循操作时触发音效 音效：开
-        ///// </summary>
-        //private bool p_keyDownInvokePlayAudio_Open;
 
         /// <summary>
         /// 音效此次轮循已经播放一次 音效：开
         /// </summary>
         private bool p_keyDownAudioPlayOver_Open;
-
-        ///// <summary>
-        ///// 按下按键后此次轮循操作时触发音效 音效：关
-        ///// </summary>
-        //private bool p_keyDownInvokePlayAudio_Close;
 
         /// <summary>
         /// 音效此次轮循已经播放一次 音效：关
@@ -109,21 +99,11 @@ namespace Cheng.ModifyMaster
         {
             if (args.State)
             {
-                p_keyEventDown = true;
+                lock (p_nowDowns)
+                {
+                    p_keyEventDown = true;
+                }
 
-                //p_nowDowns.Clear();
-                //var ag = InitArgs.Args;
-                //ag.AppendNowHotkeysDown(p_nowDowns);
-                //StringBuilder sb = new StringBuilder(32);
-                //for (int i = 0; i < p_nowDowns.Count; i++)
-                //{
-                //    sb.Append(p_nowDowns[i].ToString());
-                //    if(i + 1 < p_nowDowns.Count)
-                //    {
-                //        sb.Append(" + ");
-                //    }
-                //}
-                //ag.DebugPrintLine(sb.ToString());
             }
         }
 
@@ -772,7 +752,6 @@ namespace Cheng.ModifyMaster
 
         private void f_modFixedSelfUpAndDown(ModifyItem modifyItem, IComparer<DNum> comparer)
         {
-            modifyItem.ViewValue = null;
             var pro = p_mod.ProOperation;
             if (pro is null)
             {
@@ -845,8 +824,11 @@ namespace Cheng.ModifyMaster
                     //初次打开
                     if (f_read(pro, ptr, dataType, out reValue))
                     {
-                        value = new NumGeneratorValue(reValue);
-                        modifyItem.Value = value;
+                        //if ((modifyItem.Toggle))
+                        {
+                            value = new NumGeneratorValue(reValue);
+                            modifyItem.Value = value;
+                        }
                         modifyItem.ViewValue = reValue;
                     }
                     else
@@ -877,28 +859,22 @@ namespace Cheng.ModifyMaster
                 else
                 {
                     //无条件
-                    //play = true;
-                    //setValue = value.Generate();
-                    //f_write(pro, ptr, dataType, setValue);
-                    //modifyItem.ViewValue = setValue.ToString();
                     modifyItem.ViewCondition = ModifyItem.ViewConditionNone;
-                    //goto IsOper;
                 }
-
-                IsOper:
 
                 {
                     //读取当前值
                     if (f_read(pro, ptr, dataType, out reValue))
                     {
-                        //
-                        var nowValue = modifyItem.Value.Generate();
+
+                        var modvalue = modifyItem.Value;
+                        var nowValue = modvalue.Generate();
                         if (comparer.Compare(nowValue, reValue) < 0)
                         {
                             //当前保存的值"小于"内存
-                            setValue = reValue;
                             //保存新的值
                             modifyItem.Value = new NumGeneratorValue(reValue);
+                            setValue = reValue;
                         }
                         else
                         {
@@ -918,6 +894,10 @@ namespace Cheng.ModifyMaster
                     {
                         f_write(pro, ptr, dataType, setValue);
                     }
+                    else
+                    {
+                        //modifyItem.Value = null;
+                    }
                     modifyItem.ViewValue = setValue;
                 }
 
@@ -932,10 +912,9 @@ namespace Cheng.ModifyMaster
         private void f_update()
         {
 
-            var mods = p_mod.ProcessModifys.ModifyList;
-
             try
             {
+                var mods = p_mod.ProcessModifys.ModifyList;
                 int length = mods.Count;
 
                 for (int i = 0; i < length; i++)
@@ -944,11 +923,12 @@ namespace Cheng.ModifyMaster
 
                     if (mod is null) continue;
 
-                    var modType = mod.ModifyType;
                     try
                     {
+
+                        var modType = mod.ModifyType;
                         mod.ViewValue = null;
-                        if(modType == ModifyAddressType.FixedSelf)
+                        if (modType == ModifyAddressType.FixedSelf)
                         {
                             f_modFixedSelf(mod);
                         }
@@ -964,6 +944,7 @@ namespace Cheng.ModifyMaster
                         {
                             f_modGR(mod, modType);
                         }
+
                     }
                     catch (Exception ex)
                     {
@@ -1038,78 +1019,68 @@ namespace Cheng.ModifyMaster
                 var args = InitArgs.Args;
                 p_nowDowns.Clear();
                 args.AppendNowHotkeysDown(p_nowDowns);
-                //p_nowDowns.Sort(args.comparerKeys);
 
                 var proMod = p_mod.ProcessModifys;
 
                 var modList = proMod.ModifyList;
 
-                lock (modList)
+                int length = modList.Count;
+                for (int i = 0; i < length; i++)
                 {
-                    int length = modList.Count;
-                    for (int i = 0; i < length; i++)
+                    var mod = modList[i];
+                    if (mod.HotKeys.Count != 0)
                     {
-                        var mod = modList[i];
-                        if (mod.HotKeys.Count != 0)
+                        if (f_amodByHotkey(mod, p_nowDowns))
                         {
-                            if(f_amodByHotkey(mod, p_nowDowns))
-                            {
-                                //热键触发
+                            //热键触发
 
-                                var mt = mod.ModifyType;
-                                if (mt == ModifyAddressType.Once || mt == ModifyAddressType.Add || mt == ModifyAddressType.Sub)
+                            mod.ToggleOnActive(true, out bool? isMusicOn);
+                            if (isMusicOn.HasValue)
+                            {
+                                var musType = isMusicOn.Value;
+                                if (musType)
                                 {
                                     if (!p_keyDownAudioPlayOver_Open)
                                     {
                                         p_keyDownAudioPlayOver_Open = true;
                                         args.PlayAudioCheckToggle(true);
                                     }
-                                    mod.Toggle = true;
                                 }
                                 else
                                 {
-                                    if (mod.Toggle)
+                                    if (!p_keyDownAudioPlayOver_Close)
                                     {
-                                        if (!p_keyDownAudioPlayOver_Close)
-                                        {
-                                            p_keyDownAudioPlayOver_Close = true;
-                                            args.PlayAudioCheckToggle(false);
-                                        }
-
-                                        mod.Toggle = false;
-                                    }
-                                    else
-                                    {
-                                        if (!p_keyDownAudioPlayOver_Open)
-                                        {
-                                            p_keyDownAudioPlayOver_Open = true;
-                                            args.PlayAudioCheckToggle(true);
-                                        }
-
-                                        mod.Toggle = true;
+                                        p_keyDownAudioPlayOver_Close = true;
+                                        args.PlayAudioCheckToggle(false);
                                     }
                                 }
                                
-                                //mod.SwitchToggle();
                             }
+
                         }
+
                     }
+
                 }
-               
 
             }
+
         }
 
         #endregion
 
         #endregion
 
+        #region
+
         protected override void LoopStartInvoke()
         {
             var args = InitArgs.Args;
-            p_mod = args.processModify;
+            lock (args.processModify)
+            {
+                p_mod = args.processModify;
+            }
             args.KeyEvent += fe_keyHook;
-            //p_keyDownInvokePlayAudio_Open = false;
             p_keyDownAudioPlayOver_Open = false;
         }
 
@@ -1119,42 +1090,48 @@ namespace Cheng.ModifyMaster
             p_keyDownAudioPlayOver_Close = false;
             //p_keyDownInvokePlayAudio_Open = false;
             //p_keyDownInvokePlayAudio_Close = false;
-
-            if (p_keyEventDown)
+            lock (p_nowDowns)
             {
-                //接收事件按键后的首个轮循添加按下状态判断
-                p_keyDown = true;
-                p_keyEventDown = false;
+                if (p_keyEventDown)
+                {
+                    //接收事件按键后的首个轮循添加按下状态判断
+                    p_keyDown = true;
+                    p_keyEventDown = false;
+                }
             }
         }
 
         protected override void Update()
         {
 
-            f_hotkeyUpdate();
-
-            if (p_mod.IsNotDispose && p_mod.IsOpenProcess)
+            lock (p_mod)
             {
-                //进程打开了
-                if ((p_mod.ProOperation.Process?.HasExited).GetValueOrDefault(true))
+                f_hotkeyUpdate();
+
+                if (p_mod.IsNotDispose && p_mod.IsOpenProcess)
                 {
-                    //实际进程终止
-                    //关闭进程
-                    try
+                    //进程打开了
+                    if ((p_mod.ProOperation.Process?.HasExited).GetValueOrDefault(true))
                     {
-                        p_mod.CloseProcess();
-                        p_loopPrint = true;
-                        InitArgs.Args.DebugPrintLine("要操作的进程已经终止运行");
-                    }
-                    catch (Exception)
-                    {
+                        //实际进程终止
+                        //关闭进程
+                        try
+                        {
+                            p_mod.CloseProcess();
+                            p_loopPrint = true;
+                            InitArgs.Args.DebugPrintLine("要操作的进程已经终止运行");
+                        }
+                        catch (Exception)
+                        {
+                        }
                     }
                 }
-            }
 
-            if (p_mod.IsNotDispose && p_mod.IsOpenProcess && p_mod.IsOpenSetup)
-            {
-                f_update();
+                if (p_mod.IsNotDispose && p_mod.IsOpenProcess && p_mod.IsOpenSetup)
+                {
+                    f_update();
+                }
+
             }
 
         }
@@ -1185,6 +1162,8 @@ namespace Cheng.ModifyMaster
             if (waitTime < TimeSpan.Zero) waitTime = TimeSpan.Zero;
             Thread.Sleep(waitTime);
         }
+
+        #endregion
 
         #endregion
 

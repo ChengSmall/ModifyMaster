@@ -410,42 +410,45 @@ namespace Cheng.ModifyMaster
         {
             var args = InitArgs.Args;
 
-            if (args.processModify.IsOpenSetup)
+            lock (args.processModify)
             {
-                //Text = "万能改" + " v0.0.0 预发布版" + " " + args.processModify.Inf_Name;
-                StringBuilder sb = p_strBuffer;
-                sb.Clear();
-                var inf = args.processModify.ModifyInformation;
-                bool havName = !string.IsNullOrEmpty(inf.name);
-                bool havAuthor = !string.IsNullOrEmpty(inf.author);
-                //bool havSyn = !string.IsNullOrEmpty(inf.synopsis);
+                if (args.processModify.IsOpenSetup)
+                {
+                    //Text = "万能改" + " v0.0.0 预发布版" + " " + args.processModify.Inf_Name;
+                    StringBuilder sb = p_strBuffer;
+                    sb.Clear();
+                    var inf = args.processModify.ModifyInformation;
+                    bool havName = !string.IsNullOrEmpty(inf.name);
+                    bool havAuthor = !string.IsNullOrEmpty(inf.author);
+                    //bool havSyn = !string.IsNullOrEmpty(inf.synopsis);
 
-                if (havName)
-                {
-                    sb.Append(inf.name);
-                    
-                }
-                if (havAuthor)
-                {
-                    sb.Append(' ');
                     if (havName)
                     {
-                        sb.Append(args.GetLan("title_information_author"));
-                        sb.Append(": ");
+                        sb.Append(inf.name);
+
                     }
-                    sb.Append(inf.author);
+                    if (havAuthor)
+                    {
+                        sb.Append(' ');
+                        if (havName)
+                        {
+                            sb.Append(args.GetLan("title_information_author"));
+                            sb.Append(": ");
+                        }
+                        sb.Append(inf.author);
+                    }
+                    var text = Col_Label_Title.Text;
+                    var us = sb.ToString();
+                    if (text != us)
+                    {
+                        Col_Label_Title.Text = us;
+                    }
                 }
-                var text = Col_Label_Title.Text;
-                var us = sb.ToString();
-                if(text != us)
+                else
                 {
-                    Col_Label_Title.Text = us;
+                    Col_Label_Title.Text = args.GetLan("title_information_defname");
                 }
-            }
-            else
-            {
-                
-                Col_Label_Title.Text = args.GetLan("title_information_defname");
+
             }
 
         }
@@ -457,33 +460,37 @@ namespace Cheng.ModifyMaster
         {
             var args = InitArgs.Args;
 
-            if (args.processModify.IsOpenSetup)
+            lock (args.processModify)
             {
-                var proMods = args.processModify.ProcessModifys;
-                var list = proMods.ModifyList;
-
-                var listView = Col_ListView;
-                var viewItems = listView.Items;
-                viewItems.Clear();
-                lock (list)
+                if (args.processModify.IsOpenSetup)
                 {
-                    //□ ■ √ ×
-                    //const string openToggle = "√";
-                    //const string closeToggle = "×";
+                    var proMods = args.processModify.ProcessModifys;
+                    var list = proMods.ModifyList;
 
-                    int length = list.Count;
-                    for (int i = 0; i < length; i++)
+                    var listView = Col_ListView;
+                    var viewItems = listView.Items;
+                    viewItems.Clear();
+                    lock (list)
                     {
-                        var mod = list[i];
-                        if (mod is null) continue;
+                        //□ ■ √ ×
+                        //const string openToggle = "√";
+                        //const string closeToggle = "×";
 
-                        ListViewItem vs;
-                        vs = CreateViewItem(mod);
-                        viewItems.Add(vs);
+                        int length = list.Count;
+                        for (int i = 0; i < length; i++)
+                        {
+                            var mod = list[i];
+                            if (mod is null) continue;
+                            lock (mod)
+                            {
+                                var vs = CreateViewItem(mod);
+                                viewItems.Add(vs);
+                            }
+                        }
+
                     }
 
                 }
-
             }
 
         }
@@ -503,101 +510,90 @@ namespace Cheng.ModifyMaster
         private void f_updateView()
         {
             var args = InitArgs.Args;
-
-            if (args.processModify.IsOpenSetup)
+            var proMod = args.processModify;
+            lock (proMod)
             {
-                var proMods = args.processModify.ProcessModifys;
-                var list = proMods.ModifyList;
 
-                var viewItems = Col_ListView.Items;
-
-                //if (Col_ListView.VirtualMode)
-                //{
-                //    if (list.Count != Col_ListView.VirtualListSize)
-                //    {
-                //        Col_ListView.VirtualListSize = list.Count;
-                //    }
-                //    Col_ListView.Refresh();
-                //    return;
-                //}
-
-                if (list.Count != viewItems.Count)
+                if (args.processModify.IsOpenSetup)
                 {
-                    //数量不一致
-                    //刷新视图
-                    f_initView();
-                    return;
-                }
+                    var proMods = args.processModify.ProcessModifys;
+                    var list = proMods.ModifyList;
 
-                lock (list)
-                {
-                    //□ ■ √ ×
-                    //const string openToggle = "√";
-                    //const string closeToggle = "×";
-                    try
+                    var viewItems = Col_ListView.Items;
+
+                    if (list.Count != viewItems.Count)
                     {
+                        //数量不一致
+                        //刷新视图
+                        f_initView();
+                        return;
+                    }
 
-                        int length = list.Count;
-                        for (int i = 0; i < length; i++)
+                        //□ ■ √ ×
+                        //const string openToggle = "√";
+                        //const string closeToggle = "×";
+                        try
                         {
-                            var mod = list[i];
-                            if (mod is null) continue;
 
-                            var vitem = viewItems[i];
-
-                            //项名
-                            //固定
-
-                            //开关 sub1
-                            string tog;
-
-                            switch (mod.ModifyType)
+                            int length = list.Count;
+                            for (int i = 0; i < length; i++)
                             {
-                                case ModifyAddressType.Add:
-                                case ModifyAddressType.Sub:
-                                case ModifyAddressType.Once:
-                                    tog = updateToggle;
-                                    break;
-                                default:
-                                    tog = mod.Toggle ? openToggle : closeToggle;
-                                    break;
+                                var mod = list[i];
+                                if (mod is null) continue;
+                                {
+                                    var vitem = viewItems[i];
+                                    //项名
+                                    //固定
+                                    //开关 sub1
+                                    string tog;
+
+                                    switch (mod.ModifyType)
+                                    {
+                                        case ModifyAddressType.Add:
+                                        case ModifyAddressType.Sub:
+                                        case ModifyAddressType.Once:
+                                            tog = updateToggle;
+                                            break;
+                                        default:
+                                            tog = mod.Toggle ? openToggle : closeToggle;
+                                            break;
+                                    }
+
+                                    if (vitem.SubItems[1].Text != tog)
+                                    {
+                                        vitem.SubItems[1].Text = tog;
+                                    }
+
+                                    //修改类型 sub2
+                                    //固定
+
+                                    //值 sub3
+                                    string text;
+                                    text = ToValueTextView(mod.ViewValue);
+
+                                    if (vitem.SubItems[3].Text != text)
+                                    {
+                                        vitem.SubItems[3].Text = text;
+                                    }
+
+                                    //条件 sub4
+                                    if (vitem.SubItems[4].Text != mod.ViewCondition)
+                                    {
+                                        vitem.SubItems[4].Text = mod.ViewCondition;
+                                    }
+                                }
                             }
 
-                            if (vitem.SubItems[1].Text != tog)
-                            {
-                                vitem.SubItems[1].Text = tog;
-                            }
-
-                            //修改类型 sub2
-                            //固定
-
-                            //值 sub3
-                            string text;
-                            text = ToValueTextView(mod.ViewValue);
-                            
-                            if (vitem.SubItems[3].Text != text)
-                            {
-                                vitem.SubItems[3].Text = text;
-                            }
-
-                            //条件 sub4
-                            if (vitem.SubItems[4].Text != mod.ViewCondition)
-                            {
-                                vitem.SubItems[4].Text = mod.ViewCondition;
-                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            //不太可能出现这种bug🤔
+                            StringBuilder sb = new StringBuilder(64);
+                            InitArgs.PrintException(ex, sb);
+                            args.DebugPrintLineF(sb.ToString());
                         }
 
-                    }
-                    catch (Exception ex)
-                    {
-                        //不太可能出现这种bug🤔
-                        StringBuilder sb = new StringBuilder(64);
-                        InitArgs.PrintException(ex, sb);
-                        args.DebugPrintLineF(sb.ToString());
-                    }
-                   
                 }
-
 
             }
 
@@ -899,24 +895,24 @@ namespace Cheng.ModifyMaster
         /// <param name="e"></param>
         private void fe_Timer_ViewRefresh(object sender, EventArgs e)
         {
-
-            if ((InitArgs.Args.processModify.IsOpenProcess) && (!p_uiCheck_OpenProcess))
+            var proMod = InitArgs.Args.processModify;
+            lock (proMod)
             {
-                p_uiCheck_OpenProcess = true;
-                f_updateOpenProcess();
-            }
 
-            if((!InitArgs.Args.processModify.IsOpenProcess) && (p_uiCheck_OpenProcess))
-            {
-                p_uiCheck_OpenProcess = false;
-                f_updateOpenProcess();
-            }
+                if ((InitArgs.Args.processModify.IsOpenProcess) && (!p_uiCheck_OpenProcess))
+                {
+                    p_uiCheck_OpenProcess = true;
+                    f_updateOpenProcess();
+                }
 
-            //if (p_uiCheck_OpenProcess)
-            //{
-            //    p_uiCheck_OpenProcess = false;
-            //}
-            f_updateView();
+                if ((!InitArgs.Args.processModify.IsOpenProcess) && (p_uiCheck_OpenProcess))
+                {
+                    p_uiCheck_OpenProcess = false;
+                    f_updateOpenProcess();
+                }
+
+                f_updateView();
+            }
         }
 
         #endregion
@@ -1013,7 +1009,7 @@ namespace Cheng.ModifyMaster
         private void fe_ListView_DoubleClick(object sender, MouseEventArgs e)
         {
             var buts = e.Button;
-            
+
             if((buts & MouseButtons.Left) == MouseButtons.Left)
             {
 
@@ -1022,37 +1018,35 @@ namespace Cheng.ModifyMaster
                 if (list.SelectedIndices.Count > 0)
                 {
                     var args = InitArgs.Args;
-                    if (args.processModify.IsOpenSetup)
+                    var proMod = args.processModify;
+                    lock (proMod)
                     {
-                        try
+
+                        if (proMod.IsOpenSetup)
                         {
-                            var index = list.SelectedIndices[0];
-                            var mods = args.processModify.ProcessModifys;
-                            var mod = mods.ModifyList[index];
-                            lock (mod)
+                            try
                             {
-                                mod.ToggleOnActive();
-                                //mod.ModifyType;
-                                switch (mod.ModifyType)
+                                var index = list.SelectedIndices[0];
+                                var mods = proMod.ProcessModifys;
+                                var mod = mods.ModifyList[index];
                                 {
-                                    case ModifyAddressType.Add:
-                                    case ModifyAddressType.Sub:
-                                    case ModifyAddressType.Once:
-                                        args.PlayAudioCheckToggle(true);
-                                        break;
+                                    mod.ToggleOnActive(false, out var musOn);
+   
+                                    if (musOn.HasValue)
+                                    {
+                                        args.PlayAudioCheckToggle(musOn.Value);
+                                    }
+                                    f_updateView();
                                 }
-                                f_updateView();
+                            }
+                            catch (Exception ex)
+                            {
+                                StringBuilder sb = new StringBuilder(64);
+                                InitArgs.PrintException(ex, sb);
+                                args.DebugPrintLineF(sb.ToString());
                             }
                         }
-                        catch (Exception ex)
-                        {
-                            StringBuilder sb = new StringBuilder(64);
-                            InitArgs.PrintException(ex, sb);
-                            args.DebugPrintLineF(sb.ToString());
-                        }
-
                     }
-
 
                 }
 

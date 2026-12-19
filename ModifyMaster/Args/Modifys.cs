@@ -235,9 +235,8 @@ namespace Cheng.ModifyMaster
             get => p_toggle;
             set
             {
-                if (!value)
+                if (p_toggle != value)
                 {
-                    //关闭
                     //self类型重置恒定值依赖
                     switch (ModifyType)
                     {
@@ -616,7 +615,12 @@ namespace Cheng.ModifyMaster
                 //value参数
                 Value = null;
 
-                if (ModifyType != ModifyAddressType.FixedSelf)
+                if (ModifyType >= ModifyAddressType.FixedSelf && ModifyType <= ModifyAddressType.FixedSelfDown)
+                {
+                    //获取值结构
+                    Value = null;
+                }
+                else
                 {
                     //获取值结构
                     if (json.TryGetValue("value", out var valueJson))
@@ -748,18 +752,29 @@ namespace Cheng.ModifyMaster
         /// <summary>
         /// 根据修改类型动态启动开关
         /// </summary>
-        public void ToggleOnActive()
+        /// <param name="changeIsKey">切换触发点是否为按键触发</param>
+        /// <param name="isMusicOn">修改后触发的音效，true开启音效，false关闭音效，null没有音效</param>
+        /// <returns>修改后的开关状态</returns>
+        public bool ToggleOnActive(bool changeIsKey, out bool? isMusicOn)
         {
+            isMusicOn = null;
             var mt = this.ModifyType;
+            bool newToggle;
             if(mt == ModifyAddressType.Once || mt == ModifyAddressType.Add || mt == ModifyAddressType.Sub)
             {
-                Toggle = true;
+                newToggle = true;
+                isMusicOn = true;
             }
             else
             {
-                Toggle = !Toggle;
+                newToggle = !Toggle;
+                if (changeIsKey)
+                {
+                    isMusicOn = newToggle;
+                }
             }
-
+            Toggle = newToggle;
+            return newToggle;
         }
 
         #endregion
